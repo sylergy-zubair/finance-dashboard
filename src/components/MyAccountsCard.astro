@@ -1,0 +1,140 @@
+---
+import { accountGroups } from '../data/dashboard';
+---
+
+<article
+  class="bg-surface rounded-[24px] p-6 card-shadow flex flex-col justify-between h-full"
+  data-card="my-accounts"
+>
+  <div>
+    <!-- Card Header -->
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-[20px] font-medium tracking-[-0.015em] text-ink">My accounts</h2>
+      <button
+        type="button"
+        data-open-modal="card"
+        class="h-9 px-3.5 rounded-full bg-surface-soft text-ink text-[13px] font-medium inline-flex items-center gap-1.5 hover:bg-[#e8eaef] transition-colors cursor-pointer"
+      >
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M7 2v10M2 7h10" />
+        </svg>
+        <span>Add card</span>
+      </button>
+    </div>
+
+    <!-- Overlapping Credit Cards Visual -->
+    <div class="relative h-[214px] mt-5 group select-none">
+      <!-- Back Purple Mastercard -->
+      <div
+        class="absolute left-0 top-0 bottom-0 w-[56%] rounded-[20px] bg-brand-purple px-3.5 py-4 flex flex-col justify-between text-white shadow-sm transition-transform duration-300 group-hover:-translate-x-1"
+      >
+        <div class="flex items-center">
+          <span class="w-5 h-5 rounded-full bg-white block"></span>
+          <span class="w-5 h-5 rounded-full bg-white/55 -ml-2 block"></span>
+        </div>
+        <div class="text-[11.5px] tracking-[0.02em] text-white/90 tabular-nums">****6720</div>
+      </div>
+
+      <!-- Front Frosted Light-Gray VISA Card -->
+      <div
+        class="absolute right-0 top-0 bottom-0 w-[76%] rounded-[20px] bg-surface-card border border-[#e4e6eb] p-5 flex flex-col justify-between transition-transform duration-300 group-hover:translate-x-1"
+      >
+        <!-- Right-Edge Semicircular Cutout Notch -->
+        <span
+          aria-hidden="true"
+          class="absolute -right-[14px] top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface border border-[#e4e6eb]"
+        ></span>
+        <span
+          aria-hidden="true"
+          class="absolute -right-[16px] top-1/2 -translate-y-1/2 w-[15px] h-9 bg-surface"
+        ></span>
+
+        <div class="flex items-center justify-between">
+          <span class="text-[22px] font-extrabold tracking-[-0.04em] italic text-ink-strong leading-none">
+            VISA
+          </span>
+          <!-- Contactless NFC Waves -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#17191F" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M8.5 9.5a4 4 0 0 1 0 5" />
+            <path d="M12 7a7.5 7.5 0 0 1 0 10" />
+            <path d="M15.5 4.5a11 11 0 0 1 0 15" />
+          </svg>
+        </div>
+
+        <div class="flex items-center justify-between pr-1">
+          <span class="text-[13px] font-medium text-ink tabular-nums tracking-[0.02em]">***4329</span>
+          <span class="text-[12px] font-medium text-ink-secondary tabular-nums">09/26</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Net Worth Summary -->
+    <div class="mt-6 pb-4 border-b border-[#eceef2] flex items-center justify-between">
+      <div class="flex items-center gap-2.5 text-ink">
+        <svg width="17" height="15" viewBox="0 0 18 15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+          <rect x="1" y="1" width="16" height="13" rx="3" />
+          <path d="M12.5 7.5h4.5" stroke-linecap="round" />
+          <circle cx="13" cy="7.5" r="0.8" fill="currentColor" />
+        </svg>
+        <span class="text-[15px] font-semibold">Net worth</span>
+      </div>
+      <span class="text-[15px] font-semibold text-ink tabular-nums">$16,531.54</span>
+    </div>
+
+    <!-- Collapsible Account List -->
+    <div class="mt-4 space-y-3" id="accounts-list">
+      {
+        accountGroups.map((group) => (
+          <div class="account-group" data-group-id={group.id} data-search-text={group.label.toLowerCase()}>
+            <button
+              type="button"
+              data-accordion-toggle={group.id}
+              aria-expanded={group.defaultOpen ? 'true' : 'false'}
+              class="w-full py-1 flex items-center justify-between text-left group/row cursor-pointer rounded-lg hover:bg-canvas/60 -mx-1.5 px-1.5 transition-colors"
+            >
+              <span class="flex items-center gap-2 text-[15px] font-medium text-ink">
+                <svg
+                  data-chevron
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
+                  fill="currentColor"
+                  class:list={[
+                    'text-ink transition-transform duration-200',
+                    group.defaultOpen ? 'rotate-90' : '',
+                  ]}
+                  aria-hidden="true"
+                >
+                  <path d="M4 2.5L8.5 6L4 9.5V2.5Z" />
+                </svg>
+                <span>{group.label}</span>
+              </span>
+              <span class="text-[15px] font-medium text-ink tabular-nums">{group.amount}</span>
+            </button>
+
+            <div
+              data-accordion-panel={group.id}
+              class:list={[
+                'pl-5 pt-1.5 space-y-2',
+                group.defaultOpen ? 'block' : 'hidden',
+              ]}
+            >
+              {group.children.map((item) => (
+                <div
+                  class="account-subitem flex items-center justify-between text-[14px] text-[#4b5563] py-0.5"
+                  data-search-text={`${group.label} ${item.label}`.toLowerCase()}
+                >
+                  <span>{item.label}</span>
+                  <span class="tabular-nums">{item.amount}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))
+      }
+      <p id="accounts-empty" class="hidden text-[13px] text-ink-muted py-3 text-center">
+        No matching accounts found.
+      </p>
+    </div>
+  </div>
+</article>

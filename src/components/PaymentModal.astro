@@ -1,0 +1,74 @@
+---
+---
+
+<dialog
+  id="action-modal"
+  class="m-auto w-[calc(100%-2rem)] max-w-md rounded-[24px] bg-surface p-6 shadow-2xl border border-border-subtle backdrop:bg-ink-strong/35 backdrop:backdrop-blur-[2px]"
+>
+  <div class="flex items-center justify-between mb-4">
+    <h3 id="modal-title" class="text-[19px] font-semibold text-ink-strong">New payment</h3>
+    <button
+      type="button"
+      data-close-modal
+      aria-label="Close modal"
+      class="w-8 h-8 rounded-full bg-canvas flex items-center justify-center text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+    >
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 3l8 8M11 3l-8 8" />
+      </svg>
+    </button>
+  </div>
+
+  <form id="modal-form" class="space-y-4">
+    <div>
+      <label for="modal-field-1" id="modal-label-1" class="block text-[13px] font-medium text-ink mb-1.5">
+        Recipient
+      </label>
+      <input
+        id="modal-field-1"
+        type="text"
+        required
+        placeholder="e.g. Alex Morgan or Wise Transfer"
+        class="w-full h-11 px-3.5 rounded-xl bg-canvas text-[14px] text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+      />
+    </div>
+
+    <div>
+      <label for="modal-field-2" id="modal-label-2" class="block text-[13px] font-medium text-ink mb-1.5">
+        Amount (USD)
+      </label>
+      <input
+        id="modal-field-2"
+        type="text"
+        required
+        placeholder="$250.00"
+        class="w-full h-11 px-3.5 rounded-xl bg-canvas text-[14px] text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-purple/30 tabular-nums"
+      />
+    </div>
+
+    <div class="pt-2 flex items-center justify-end gap-2">
+      <button
+        type="button"
+        data-close-modal
+        class="h-10 px-4 rounded-full bg-canvas text-ink text-[13px] font-medium hover:bg-[#e8eaef] transition-colors cursor-pointer"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        id="modal-submit"
+        class="h-10 px-5 rounded-full bg-ink-strong text-white text-[13px] font-medium hover:bg-[#232730] transition-colors cursor-pointer"
+      >
+        Send payment
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Toast Notification -->
+<div
+  id="toast"
+  role="status"
+  aria-live="polite"
+  class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-ink-strong text-white text-[13px] font-medium shadow-lg opacity-0 pointer-events-none translate-y-2 transition-all duration-200"
+></div>

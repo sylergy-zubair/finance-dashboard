@@ -1,0 +1,352 @@
+---
+import Layout from '../layouts/Layout.astro';
+import TopNav from '../components/TopNav.astro';
+import HeaderToolbar from '../components/HeaderToolbar.astro';
+import MyAccountsCard from '../components/MyAccountsCard.astro';
+import SpendingPlanCard from '../components/SpendingPlanCard.astro';
+import AvailableGaugeCard from '../components/AvailableGaugeCard.astro';
+import SparklineCard from '../components/SparklineCard.astro';
+import PaymentModal from '../components/PaymentModal.astro';
+import { fitnessSeries, incomeSeries } from '../data/dashboard';
+---
+
+<Layout title="Personal Finance — Dashboard">
+  <!-- Floating Rounded App Shell (matches Figma 1320px canvas, radius 28px) -->
+  <main
+    class="w-full max-w-[1320px] rounded-[28px] bg-canvas p-5 sm:p-7 lg:p-8 shell-shadow"
+  >
+    <TopNav />
+    <HeaderToolbar />
+
+    <!-- Main 3-Column Bento Grid -->
+    <section
+      aria-label="Financial Overview"
+      class="mt-5 grid grid-cols-1 lg:grid-cols-3 gap-4"
+    >
+      <!-- Column 1: My Accounts (spans both rows on desktop) -->
+      <div class="lg:row-span-2">
+        <MyAccountsCard />
+      </div>
+
+      <!-- Column 2, Row 1: Spending Plan -->
+      <div>
+        <SpendingPlanCard />
+      </div>
+
+      <!-- Column 3, Row 1: Available Gauge -->
+      <div>
+        <AvailableGaugeCard />
+      </div>
+
+      <!-- Column 2, Row 2: Income Sparkline -->
+      <div>
+        <SparklineCard
+          id="income"
+          title="Income"
+          amount="$3,800"
+          trend="16.4%"
+          trendDirection="up"
+          variant="light"
+          series={incomeSeries}
+          defaultActiveIndex={3}
+        />
+      </div>
+
+      <!-- Column 3, Row 2: Fitness First Featured Purple Card -->
+      <div>
+        <SparklineCard
+          id="fitness"
+          title="Fitness first"
+          amount="$89"
+          trend="21.8%"
+          trendDirection="down"
+          variant="purple"
+          series={fitnessSeries}
+          defaultActiveIndex={3}
+        />
+      </div>
+    </section>
+  </main>
+
+  <PaymentModal />
+</Layout>
+
+<script>
+  // Toast helper
+  const toastEl = document.getElementById('toast');
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function showToast(message: string) {
+    if (!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.classList.remove('opacity-0', 'translate-y-2');
+    toastEl.classList.add('opacity-100', 'translate-y-0');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.add('opacity-0', 'translate-y-2');
+      toastEl.classList.remove('opacity-100', 'translate-y-0');
+    }, 2400);
+  }
+
+  // Generic toast triggers
+  document.querySelectorAll<HTMLElement>('[data-toast]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const msg = el.dataset.toast;
+      if (msg) showToast(msg);
+    });
+  });
+
+  // 1. Top Nav Tabs
+  const navButtons = document.querySelectorAll<HTMLButtonElement>('[data-nav-tab]');
+  navButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      navButtons.forEach((b) => {
+        b.classList.remove('bg-ink-strong', 'text-white', 'shadow-xs');
+        b.classList.add('bg-canvas', 'text-ink', 'hover:bg-[#e8eaef]');
+        b.removeAttribute('aria-current');
+      });
+      btn.classList.add('bg-ink-strong', 'text-white', 'shadow-xs');
+      btn.classList.remove('bg-canvas', 'text-ink', 'hover:bg-[#e8eaef]');
+      btn.setAttribute('aria-current', 'page');
+      if (btn.dataset.navTab !== 'Dashboard') {
+        showToast(`Switched to ${btn.dataset.navTab}`);
+      }
+    });
+  });
+
+  // 2. Collapsible Account Accordions
+  document.querySelectorAll<HTMLButtonElement>('[data-accordion-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.accordionToggle;
+      const panel = document.querySelector<HTMLElement>(`[data-accordion-panel="${id}"]`);
+      const chevron = btn.querySelector<SVGElement>('[data-chevron]');
+      const expanded = btn.getAttribute('aria-expanded') === 'true';
+
+      btn.setAttribute('aria-expanded', String(!expanded));
+      panel?.classList.toggle('hidden', expanded);
+      chevron?.classList.toggle('rotate-90', !expanded);
+    });
+  });
+
+  // 3. Live Account Search Filter
+  const searchInput = document.getElementById('account-search') as HTMLInputElement | null;
+  const accountsEmpty = document.getElementById('accounts-empty');
+  searchInput?.addEventListener('input', () => {
+    const query = searchInput.value.trim().toLowerCase();
+    let anyVisible = false;
+
+    document.querySelectorAll<HTMLElement>('.account-group').forEach((group) => {
+      const groupText = group.dataset.searchText ?? '';
+      const subItems = group.querySelectorAll<HTMLElement>('.account-subitem');
+      const panel = group.querySelector<HTMLElement>('[data-accordion-panel]');
+      const btn = group.querySelector<HTMLButtonElement>('[data-accordion-toggle]');
+      const chevron = group.querySelector<SVGElement>('[data-chevron]');
+
+      let subMatched = false;
+      subItems.forEach((item) => {
+        const text = item.dataset.searchText ?? '';
+        const match = !query || text.includes(query);
+        item.classList.toggle('hidden', !match);
+        if (match) subMatched = true;
+      });
+
+      const groupMatch = !query || groupText.includes(query) || subMatched;
+      group.classList.toggle('hidden', !groupMatch);
+
+      if (query && subMatched && panel && btn) {
+        panel.classList.remove('hidden');
+        btn.setAttribute('aria-expanded', 'true');
+        chevron?.classList.add('rotate-90');
+      }
+
+      if (groupMatch) anyVisible = true;
+    });
+
+    accountsEmpty?.classList.toggle('hidden', anyVisible);
+  });
+
+  // 4. Filter Pill & Timeframe Dropdown
+  const filterBtn = document.getElementById('filter-btn');
+  filterBtn?.addEventListener('click', () => {
+    const active = filterBtn.getAttribute('data-active') === 'true';
+    filterBtn.setAttribute('data-active', String(!active));
+    filterBtn.setAttribute('aria-pressed', String(!active));
+    showToast(!active ? 'Showing active accounts only' : 'Filter cleared');
+  });
+
+  const timeframeBtn = document.getElementById('timeframe-btn');
+  const timeframeMenu = document.getElementById('timeframe-menu');
+  const timeframeLabel = document.getElementById('timeframe-label');
+
+  timeframeBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = timeframeMenu?.classList.toggle('hidden');
+    timeframeBtn.setAttribute('aria-expanded', String(!isHidden));
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-timeframe-option]').forEach((opt) => {
+    opt.addEventListener('click', () => {
+      const val = opt.dataset.timeframeOption ?? 'Last month';
+      if (timeframeLabel) timeframeLabel.textContent = val;
+      timeframeMenu?.classList.add('hidden');
+      timeframeBtn?.setAttribute('aria-expanded', 'false');
+      showToast(`Period updated to ${val}`);
+    });
+  });
+
+  document.addEventListener('click', () => {
+    timeframeMenu?.classList.add('hidden');
+    timeframeBtn?.setAttribute('aria-expanded', 'false');
+  });
+
+  // 5. Real CSV Export
+  document.getElementById('export-btn')?.addEventListener('click', () => {
+    const csv = [
+      'Category,Account,Balance',
+      'Net Worth,Total,$16531.54',
+      'Banking,Banking Total,$9681.49',
+      'Cash & checking,WISE,$5299.52',
+      'Cash & checking,Savings goal,$958.00',
+      'Cash & checking,Available balance,$7602.15',
+    ].join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'personal-finance-summary.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast('Exported personal-finance-summary.csv');
+  });
+
+  // 6. Interactive Available Arc Gauge
+  const gaugeCard = document.getElementById('gauge-card');
+  const gaugeValue = document.getElementById('gauge-value');
+  const gaugeLabel = document.getElementById('gauge-label');
+  const defaultGauge = { amount: '4,682', label: 'Available' };
+
+  function setGaugeDisplay(amount: string, label: string, activeId?: string) {
+    if (gaugeValue) gaugeValue.textContent = amount;
+    if (gaugeLabel) gaugeLabel.textContent = label;
+    document.querySelectorAll<SVGPathElement>('[data-gauge-segment]').forEach((path) => {
+      const isMatch = !activeId || path.dataset.gaugeSegment === activeId;
+      path.style.opacity = isMatch ? '1' : '0.32';
+      path.style.strokeWidth = activeId && path.dataset.gaugeSegment === activeId ? '16.5' : '14.5';
+    });
+  }
+
+  document.querySelectorAll<HTMLElement | SVGElement>('[data-gauge-segment], [data-gauge-legend]').forEach((el) => {
+    const amount = el.dataset.amount ?? defaultGauge.amount;
+    const label = el.dataset.label ?? defaultGauge.label;
+    const segId = el.dataset.gaugeSegment ?? el.dataset.gaugeLegend;
+
+    el.addEventListener('mouseenter', () => setGaugeDisplay(amount, label, segId));
+    el.addEventListener('click', () => setGaugeDisplay(amount, label, segId));
+  });
+
+  gaugeCard?.addEventListener('mouseleave', () => {
+    setGaugeDisplay(defaultGauge.amount, defaultGauge.label);
+  });
+
+  // 7. Interactive Sparkline Hover Scrubbing & Period Toggle
+  document.querySelectorAll<HTMLElement>('[data-sparkline-card]').forEach((card) => {
+    const series = JSON.parse(card.dataset.series ?? '[]') as Array<{
+      date: string;
+      displayValue: string;
+      x: number;
+      y: number;
+    }>;
+    const defaultIndex = Number(card.dataset.defaultIndex ?? 0);
+    const guide = card.querySelector<SVGLineElement>('[data-spark-guide]');
+    const halo = card.querySelector<SVGCircleElement>('[data-spark-halo]');
+    const dot = card.querySelector<SVGCircleElement>('[data-spark-dot]');
+    const tooltip = card.querySelector<HTMLElement>('[data-spark-tooltip]');
+    const valueEl = card.querySelector<HTMLElement>('[data-sparkline-value]');
+
+    function selectPoint(idx: number) {
+      const pt = series[idx];
+      if (!pt) return;
+      guide?.setAttribute('x1', String(pt.x));
+      guide?.setAttribute('x2', String(pt.x));
+      guide?.setAttribute('y1', String(pt.y));
+      halo?.setAttribute('cx', String(pt.x));
+      halo?.setAttribute('cy', String(pt.y));
+      dot?.setAttribute('cx', String(pt.x));
+      dot?.setAttribute('cy', String(pt.y));
+      if (tooltip) {
+        tooltip.textContent = pt.date;
+        tooltip.style.left = `${(pt.x / 296) * 100}%`;
+        tooltip.style.top = `${((pt.y - 34) / 132) * 100}%`;
+      }
+      if (valueEl) valueEl.textContent = pt.displayValue;
+    }
+
+    card.querySelectorAll<SVGRectElement>('[data-spark-hit]').forEach((hit) => {
+      const idx = Number(hit.dataset.sparkHit ?? 0);
+      hit.addEventListener('mouseenter', () => selectPoint(idx));
+      hit.addEventListener('click', () => selectPoint(idx));
+    });
+
+    card.addEventListener('mouseleave', () => selectPoint(defaultIndex));
+
+    const periodBtn = card.querySelector<HTMLButtonElement>('[data-period-toggle]');
+    const periodText = card.querySelector<HTMLElement>('[data-period-text]');
+    const periods = ['Past 30 days', 'Past 90 days', 'Past 7 days'];
+    let pIdx = 0;
+    periodBtn?.addEventListener('click', () => {
+      pIdx = (pIdx + 1) % periods.length;
+      if (periodText) periodText.textContent = periods[pIdx];
+    });
+  });
+
+  // 8. New Payment / Add Card Modal
+  const modal = document.getElementById('action-modal') as HTMLDialogElement | null;
+  const modalTitle = document.getElementById('modal-title');
+  const modalLabel1 = document.getElementById('modal-label-1');
+  const modalLabel2 = document.getElementById('modal-label-2');
+  const modalField1 = document.getElementById('modal-field-1') as HTMLInputElement | null;
+  const modalField2 = document.getElementById('modal-field-2') as HTMLInputElement | null;
+  const modalSubmit = document.getElementById('modal-submit');
+  const modalForm = document.getElementById('modal-form') as HTMLFormElement | null;
+  let currentMode: 'payment' | 'card' = 'payment';
+
+  document.querySelectorAll<HTMLButtonElement>('[data-open-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentMode = btn.dataset.openModal === 'card' ? 'card' : 'payment';
+      if (currentMode === 'card') {
+        if (modalTitle) modalTitle.textContent = 'Add new card';
+        if (modalLabel1) modalLabel1.textContent = 'Cardholder name';
+        if (modalLabel2) modalLabel2.textContent = 'Last 4 digits';
+        if (modalField1) modalField1.placeholder = 'William Carter';
+        if (modalField2) modalField2.placeholder = '4821';
+        if (modalSubmit) modalSubmit.textContent = 'Save card';
+      } else {
+        if (modalTitle) modalTitle.textContent = 'New payment';
+        if (modalLabel1) modalLabel1.textContent = 'Recipient';
+        if (modalLabel2) modalLabel2.textContent = 'Amount (USD)';
+        if (modalField1) modalField1.placeholder = 'e.g. Alex Morgan or Wise Transfer';
+        if (modalField2) modalField2.placeholder = '$250.00';
+        if (modalSubmit) modalSubmit.textContent = 'Send payment';
+      }
+      modalForm?.reset();
+      modal?.showModal();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-close-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => modal?.close());
+  });
+
+  modalForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const target = modalField1?.value.trim() || 'Recipient';
+    const val = modalField2?.value.trim() || '';
+    modal?.close();
+    showToast(
+      currentMode === 'card'
+        ? `Card ending in ${val || '••••'} added`
+        : `Payment of ${val || '$0'} queued for ${target}`
+    );
+  });
+</script>

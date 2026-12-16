@@ -1,0 +1,103 @@
+---
+import { gaugeSegments } from '../data/dashboard';
+
+// Compute SVG circular arc paths (radius 102, center 140, 134)
+const cx = 140;
+const cy = 136;
+const r = 102;
+
+function polarToCartesian(centerX: number, centerY: number, radius: number, angleInDegrees: number) {
+  const angleInRadians = (angleInDegrees * Math.PI) / 180.0;
+  return {
+    x: +(centerX + radius * Math.cos(angleInRadians)).toFixed(2),
+    y: +(centerY + radius * Math.sin(angleInRadians)).toFixed(2),
+  };
+}
+
+function describeArc(startAngle: number, endAngle: number) {
+  const start = polarToCartesian(cx, cy, r, startAngle);
+  const end = polarToCartesian(cx, cy, r, endAngle);
+  const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
+  return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`;
+}
+
+const arcs = gaugeSegments.map((seg) => ({
+  ...seg,
+  d: describeArc(seg.startAngle, seg.endAngle),
+}));
+---
+
+<article
+  class="bg-surface rounded-[24px] p-6 card-shadow flex flex-col items-center justify-between h-full min-h-[356px]"
+  id="gauge-card"
+>
+  <!-- Segmented 240° SVG Arc Gauge -->
+  <div class="relative w-full max-w-[290px] flex items-center justify-center mt-2">
+    <svg viewBox="0 0 280 236" class="w-full h-auto overflow-visible" role="img" aria-label="Available balance gauge: $4,682">
+      <defs>
+        <linearGradient id="gaugeRed" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#F14826" />
+          <stop offset="100%" stop-color="#F5652E" />
+        </linearGradient>
+        <linearGradient id="gaugeYellow" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#F9CD48" />
+          <stop offset="100%" stop-color="#F5B839" />
+        </linearGradient>
+        <linearGradient id="gaugePurple" x1="50%" y1="0%" x2="50%" y2="100%">
+          <stop offset="0%" stop-color="#784FF2" />
+          <stop offset="100%" stop-color="#5E38DE" />
+        </linearGradient>
+      </defs>
+
+      {
+        arcs.map((arc) => (
+          <path
+            d={arc.d}
+            fill="none"
+            stroke={`url(#${arc.gradientId})`}
+            stroke-width="14.5"
+            stroke-linecap="round"
+            data-gauge-segment={arc.id}
+            data-amount={arc.amount}
+            data-label={arc.label}
+            class="transition-all duration-200 cursor-pointer hover:opacity-90"
+          />
+        ))
+      }
+    </svg>
+
+    <!-- Center Metric Readout -->
+    <div class="absolute inset-0 flex flex-col items-center justify-center pt-5 pointer-events-none select-none">
+      <div class="flex items-baseline tabular-nums leading-none">
+        <span class="text-[38px] font-normal text-ink-muted">$</span>
+        <span id="gauge-value" class="text-[40px] font-medium tracking-[-0.025em] text-ink-strong">
+          4,682
+        </span>
+      </div>
+      <span id="gauge-label" class="mt-2 text-[14px] font-normal text-ink-secondary">
+        Available
+      </span>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="flex items-center justify-center gap-6 pt-2">
+    {
+      gaugeSegments.map((seg) => (
+        <button
+          type="button"
+          data-gauge-legend={seg.id}
+          data-amount={seg.amount}
+          data-label={seg.label}
+          class="inline-flex items-center gap-2 text-[13px] font-medium text-ink hover:opacity-80 transition-opacity cursor-pointer"
+        >
+          <span
+            class="w-2.5 h-2.5 rounded-full shrink-0"
+            style={`background-color: ${seg.color};`}
+          ></span>
+          <span>{seg.label}</span>
+        </button>
+      ))
+    }
+  </div>
+</article>

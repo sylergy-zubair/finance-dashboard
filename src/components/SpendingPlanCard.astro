@@ -1,0 +1,75 @@
+---
+import { spendingBars } from '../data/dashboard';
+---
+
+<article class="bg-surface rounded-[24px] p-6 card-shadow flex flex-col h-full min-h-[356px]">
+  <!-- Header -->
+  <div class="flex items-center justify-between gap-2">
+    <h2 class="text-[20px] font-medium tracking-[-0.015em] text-ink">Spending plan</h2>
+    <button
+      type="button"
+      data-toast="Monthly spending breakdown: $37k total"
+      class="h-[34px] px-3.5 rounded-full bg-[#f9fafb] border border-border-subtle text-[12px] font-medium text-ink inline-flex items-center gap-1 hover:bg-canvas transition-colors cursor-pointer"
+    >
+      <span>View details</span>
+      <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5.5 3.5L9 7l-3.5 3.5" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Inner Soft Gray Panel -->
+  <div class="mt-5 bg-surface-card rounded-[18px] pt-5 px-3.5 flex-1 flex flex-col justify-between overflow-hidden">
+    <!-- Top KPI -->
+    <div class="flex items-center gap-3 px-1.5">
+      <div class="flex items-baseline tabular-nums leading-none">
+        <span class="text-[44px] font-normal text-ink-muted">$</span>
+        <span class="text-[44px] font-medium tracking-[-0.03em] text-ink-strong">37k</span>
+      </div>
+      <div class="text-[13px] leading-[1.35] text-ink-secondary">
+        <div>Expenses</div>
+        <div>for the month</div>
+      </div>
+    </div>
+
+    <!-- 3-Column Rounded Bar Chart -->
+    <div class="grid grid-cols-3 items-end mt-6 h-[164px]">
+      {
+        spendingBars.map((bar, index) => (
+          <div
+            class:list={[
+              'h-full flex flex-col justify-between group/bar',
+              index < 2 ? 'border-r border-[#e5e7eb]' : '',
+            ]}
+          >
+            <div class="px-2 pt-0.5 text-[14px] font-medium text-ink tabular-nums">
+              {bar.label}
+            </div>
+
+            <div class="relative w-full flex items-end">
+              {bar.badge && (
+                <div
+                  class="absolute -top-5 left-1/2 -translate-x-1/2 z-10 w-10 h-10 rounded-full bg-brand-purple ring-[3px] ring-white flex items-center justify-center text-[11px] font-semibold text-white shadow-sm transition-transform duration-200 group-hover/bar:scale-110"
+                >
+                  {bar.badge}
+                </div>
+              )}
+
+              <div
+                title={`${bar.category}: ${bar.label}`}
+                style={`height: ${bar.heightPx}px;`}
+                class:list={[
+                  'w-full rounded-t-[18px] transition-all duration-200',
+                  bar.variant === 'dark' && 'bg-ink-strong group-hover/bar:brightness-125',
+                  bar.variant === 'purple' && 'bg-brand-purple group-hover/bar:brightness-105',
+                  bar.variant === 'hatched' &&
+                    'hatched-bar border border-b-0 border-border-subtle group-hover/bar:border-[#d5d9e2]',
+                ]}
+              ></div>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</article>
